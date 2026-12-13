@@ -21,3 +21,11 @@ class ItemCreate(BaseModel):
 class Item(ItemCreate):
     id: int
     created_at: datetime
+
+
+class ItemUpdate(BaseModel):
+    """Часткове оновлення: передані поля міняються, решта лишається як була."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: ItemStatus | None = None
