@@ -49,14 +49,16 @@ curl -X PATCH http://127.0.0.1:8000/items/1 \
 Потрібен тільки Docker:
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/meerreelly/engineering-culture-2026:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/meerreelly/engineering-culture-2026:v0.1.1
 ```
 
-Сервіс відповідає на http://127.0.0.1:8000/health і показує в
+`APP_ENV` обов'язкова з версії 0.1.1. Сервіс відповідає на
+http://127.0.0.1:8000/health і показує в
 `"version"` номер запущеної версії. Образ зібраний під `linux/amd64`. Якщо на
 Mac з Apple Silicon `docker run` каже `no matching manifest for linux/arm64/v8`,
 додайте `--platform linux/amd64` одразу після `run`. Список версій і що в
-кожній змінилось лежить у [CHANGELOG.md](CHANGELOG.md).
+кожній змінилось лежить у [CHANGELOG.md](CHANGELOG.md), як відкотитись на
+попередню версію описано в [docs/rollback.md](docs/rollback.md).
 
 ## Що потрібно мати встановленим
 
