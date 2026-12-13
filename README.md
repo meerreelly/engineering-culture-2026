@@ -44,6 +44,20 @@ curl -X PATCH http://127.0.0.1:8000/items/1 \
   -d '{"status": "in_progress"}'
 ```
 
+## Запуск з релізу
+
+Потрібен тільки Docker:
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/meerreelly/engineering-culture-2026:v0.1.0
+```
+
+Сервіс відповідає на http://127.0.0.1:8000/health і показує в
+`"version"` номер запущеної версії. Образ зібраний під `linux/amd64`. Якщо на
+Mac з Apple Silicon `docker run` каже `no matching manifest for linux/arm64/v8`,
+додайте `--platform linux/amd64` одразу після `run`. Список версій і що в
+кожній змінилось лежить у [CHANGELOG.md](CHANGELOG.md).
+
 ## Що потрібно мати встановленим
 
 - Python 3.12 або новіший
@@ -121,13 +135,11 @@ cp .env.example .env
 make lint    статичні перевірки коду
 make test    тести
 make run     підняти сервіс локально
-make build   зібрати Docker-образ
+make build   зібрати Docker-образ starter-service:dev
 make clean   прибрати .venv і кеші
 ```
 
 ## Що тут навмисно недороблено
-
-`make build` зараз падає: `Dockerfile` у репозиторії неповний і не збирається.
 
 Сервіс зберігає витрати в пам'яті, а не в базі даних, тому після перезапуску
 список порожній.
