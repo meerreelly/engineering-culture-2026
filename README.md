@@ -1,3 +1,5 @@
+[![CI](https://github.com/meerreelly/engineering-culture-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/meerreelly/engineering-culture-2026/actions/workflows/ci.yml)
+
 # Скинемось: трекер спільних витрат
 
 Сервіс для невеликої компанії, яка регулярно платить за щось разом: сусіди по
