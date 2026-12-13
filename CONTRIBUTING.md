@@ -28,7 +28,15 @@
 `test`, `chore`, `ci`, `revert`. Реальні приклади:
 
 - `docs/passport` для паспорта проєкту на ЛР1
-- `feat/filter-by-status` для фільтра витрат за статусом
+- `feat/update-expense` для часткового оновлення витрати
+- `fix/app-env-required` для обов'язкової змінної `APP_ENV`
+- `chore/code-style-tooling` для форматера, pre-commit і CODEOWNERS
+- `refactor/pricing` для рефакторингу `legacy/pricing.py`
+- `revert/delete-expense` для відкату видалення витрат
+
+Гілка `feat/tests-and-ci` з ЛР4 змішала тести і пайплайн під одним типом `feat`.
+Для такої роботи тепер беру тип головної зміни: `test/...`, якщо основне це
+тести, або `ci/...`, якщо пайплайн.
 
 Після злиття гілку видаляю.
 
