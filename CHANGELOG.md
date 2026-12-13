@@ -7,6 +7,17 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Changed
+
+- **Потрібна дія при оновленні.** Змінна `APP_ENV` тепер обов'язкова: значення
+  `local` за замовчуванням прибране. Без неї сервіс не стартує і пише в лог
+  `RuntimeError: Змінна оточення APP_ENV не задана`. Задайте її під час запуску,
+  наприклад `docker run -e APP_ENV=production ...`, або додайте
+  `APP_ENV=local` у свій `.env` для локальної роботи. Так сервіс більше не
+  підніметься в продакшні тихо як `local`.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
@@ -21,5 +32,6 @@
 - Перевірка живості `GET /health` повертає номер версії, тож видно, яка версія
   зараз запущена.
 
-[Unreleased]: https://github.com/meerreelly/engineering-culture-2026/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/meerreelly/engineering-culture-2026/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/meerreelly/engineering-culture-2026/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/meerreelly/engineering-culture-2026/releases/tag/v0.1.0
