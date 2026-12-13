@@ -78,8 +78,17 @@ make test
 make lint
 ```
 
-`make test` запускає pytest, `make lint` запускає ruff. Обидві команди
-зелені на свіжому клоні.
+`make test` запускає pytest. `make lint` спершу перевіряє форматування
+(`ruff format --check`), потім правила ruff. Обидві команди зелені на свіжому
+клоні.
+
+Щоб ті самі перевірки запускались перед кожним комітом, один раз поставте
+хуки:
+
+```bash
+make install
+.venv/bin/pre-commit install
+```
 
 ## Змінні оточення
 

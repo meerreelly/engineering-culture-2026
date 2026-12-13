@@ -1,0 +1,17 @@
+# Хуки перед комітом. Ставляться командою `.venv/bin/pre-commit install`.
+# Версії зафіксовані тегами, щоб та сама конфігурація давала той самий
+# результат на будь-якій машині і в будь-який день.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-format
+      - id: ruff-check
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-merge-conflict
