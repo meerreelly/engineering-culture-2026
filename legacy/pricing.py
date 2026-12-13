@@ -1,8 +1,9 @@
 """Розрахунок вартості замовлення.
 
-Модуль дістався разом із проєктом від попередньої команди. Він працює: тести
-в `tests/legacy/` фіксують його поточну поведінку. Рефакторити цей модуль ви
-будете на ЛР3, і ті самі тести мають лишитись зеленими без жодної правки.
+Модуль дістався разом із проєктом від попередньої команди. Поведінку фіксують
+тести в `tests/legacy/`, тому будь-яка зміна тут має лишити їх зеленими без
+правок. Чому модуль влаштований саме так, описано в
+`docs/adr/0002-pricing-refactoring.md`.
 """
 
 # Знижка на позицію, у якій замовлено багато одиниць.
@@ -33,41 +34,58 @@ INTERNATIONAL_DELIVERY_COST = 150
 INTERNATIONAL_DELIVERY_REDUCED_COST = 100
 
 
-def calculate_order_total(items, customer_type, promo_code, region):
-    total = 0
+def _items_subtotal(items):
+    """Сума позицій з додатними ціною і кількістю, з урахуванням оптової знижки."""
+    subtotal = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_MIN_QUANTITY:
-                    line = line - line * BULK_DISCOUNT_RATE
-                total = total + line
+        if item["quantity"] > 0 and item["price"] > 0:
+            subtotal = subtotal + _line_total(item["price"], item["quantity"])
+    return subtotal
 
+
+def _line_total(price, quantity):
+    line = price * quantity
+    if quantity >= BULK_MIN_QUANTITY:
+        line = line - line * BULK_DISCOUNT_RATE
+    return line
+
+
+def _apply_customer_discount(total, customer_type):
     for threshold, rate in CUSTOMER_DISCOUNT_TIERS.get(customer_type, ()):
         if total > threshold:
-            total = total - total * rate
-            break
+            return total - total * rate
+    return total
 
+
+def _apply_promo_code(total, promo_code):
     if promo_code == "WELCOME":
-        total = total - total * WELCOME_DISCOUNT_RATE
-    if promo_code == "SPRING":
-        if total > SPRING_MIN_TOTAL:
-            total = total - SPRING_DISCOUNT_AMOUNT
+        return total - total * WELCOME_DISCOUNT_RATE
+    if promo_code == "SPRING" and total > SPRING_MIN_TOTAL:
+        return total - SPRING_DISCOUNT_AMOUNT
+    return total
 
+
+def _delivery_cost(total, region):
+    """Вартість доставки. Будь-який регіон, крім local і national, міжнародний."""
+    free_or_reduced = total > FREE_DELIVERY_THRESHOLD
     if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > FREE_DELIVERY_THRESHOLD:
-            delivery = 0
-        else:
-            delivery = NATIONAL_DELIVERY_COST
-    else:
-        if total > FREE_DELIVERY_THRESHOLD:
-            delivery = INTERNATIONAL_DELIVERY_REDUCED_COST
-        else:
-            delivery = INTERNATIONAL_DELIVERY_COST
+        return 0
+    if region == "national":
+        return 0 if free_or_reduced else NATIONAL_DELIVERY_COST
+    if free_or_reduced:
+        return INTERNATIONAL_DELIVERY_REDUCED_COST
+    return INTERNATIONAL_DELIVERY_COST
 
-    total = total + delivery
+
+def calculate_order_total(items, customer_type, promo_code, region):
+    """Підсумок замовлення: позиції, знижка клієнта, промокод, доставка.
+
+    Порядок етапів важливий: доставка рахується від суми після всіх знижок.
+    """
+    total = _items_subtotal(items)
+    total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo_code(total, promo_code)
+    total = total + _delivery_cost(total, region)
     if total < 0:
         total = 0
     return round(total, 2)
