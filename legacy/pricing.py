@@ -13,6 +13,14 @@ BULK_DISCOUNT_RATE = 0.05
 CUSTOMER_LOWER_THRESHOLD = 500
 CUSTOMER_UPPER_THRESHOLD = 1000
 
+# Ставки знижки за типом клієнта: пари (поріг, ставка) від вищого порогу до
+# нижчого. Діє перша пара, поріг якої сума перевищує.
+CUSTOMER_DISCOUNT_TIERS = {
+    "regular": ((CUSTOMER_UPPER_THRESHOLD, 0.10), (CUSTOMER_LOWER_THRESHOLD, 0.05)),
+    "vip": ((CUSTOMER_UPPER_THRESHOLD, 0.15), (CUSTOMER_LOWER_THRESHOLD, 0.10)),
+    "staff": ((CUSTOMER_UPPER_THRESHOLD, 0.20), (CUSTOMER_LOWER_THRESHOLD, 0.15)),
+}
+
 # Промокоди.
 WELCOME_DISCOUNT_RATE = 0.05
 SPRING_MIN_TOTAL = 300
@@ -35,21 +43,10 @@ def calculate_order_total(items, customer_type, promo_code, region):
                     line = line - line * BULK_DISCOUNT_RATE
                 total = total + line
 
-    if customer_type == "regular":
-        if total > CUSTOMER_UPPER_THRESHOLD:
-            total = total - total * 0.1
-        elif total > CUSTOMER_LOWER_THRESHOLD:
-            total = total - total * 0.05
-    elif customer_type == "vip":
-        if total > CUSTOMER_UPPER_THRESHOLD:
-            total = total - total * 0.15
-        elif total > CUSTOMER_LOWER_THRESHOLD:
-            total = total - total * 0.1
-    elif customer_type == "staff":
-        if total > CUSTOMER_UPPER_THRESHOLD:
-            total = total - total * 0.2
-        elif total > CUSTOMER_LOWER_THRESHOLD:
-            total = total - total * 0.15
+    for threshold, rate in CUSTOMER_DISCOUNT_TIERS.get(customer_type, ()):
+        if total > threshold:
+            total = total - total * rate
+            break
 
     if promo_code == "WELCOME":
         total = total - total * WELCOME_DISCOUNT_RATE
