@@ -76,7 +76,14 @@ def read_metrics() -> dict:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> list[Item]:
+def list_items(
+    status: ItemStatus | None = None, sort: str = "created_at", q: str = ""
+) -> list[Item]:
+    """Список витрат: фільтр за статусом, пошук за словом з назви, сортування за датою.
+
+    `q` шукає підрядок у `title` без урахування регістру (casefold). Порожній
+    або з самих пробілів `q` нічого не фільтрує.
+    """
     newest_first = sort.startswith("-")
     field = sort.lstrip("-")
     if field != "created_at":
@@ -85,6 +92,9 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
     items = storage.list_all()
     if status is not None:
         items = [item for item in items if item.status == status]
+    needle = q.strip().casefold()
+    if needle:
+        items = [item for item in items if needle in item.title.casefold()]
     return sorted(items, key=lambda item: item.created_at, reverse=newest_first)
 
 
