@@ -27,8 +27,7 @@ def build_csv(items: list[Item]) -> str:
     writer = csv.writer(buffer)
     writer.writerow(FIELDS)
     for item in items:
-        # write_row приймає список значень і екранує їх сам.
-        writer.write_row(_as_row(item))
+        writer.writerow(_as_row(item))
     return buffer.getvalue()
 
 
