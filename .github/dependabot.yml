@@ -1,0 +1,12 @@
+# Version updates: раз на тиждень Dependabot перевіряє обидва маніфести в корені,
+# pyproject.toml і requirements.txt, і відкриває pull request на нові версії.
+# Про вразливості він каже окремо, через Dependabot alerts у Settings.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
