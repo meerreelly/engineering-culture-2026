@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from app import __version__
 from app.config import settings
 from app.logs import configure_logging, level_for_status, log_event, request_id_var
+from app.metrics import metrics
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.storage import storage
 from app.summary import router as summary_router
@@ -43,6 +44,7 @@ async def log_requests(request: Request, call_next):
                 duration_ms=duration_ms,
                 error=type(error).__name__,
             )
+            metrics.record(500, duration_ms)
             raise
         duration_ms = round((time.perf_counter() - started) * 1000, 2)
         response.headers["X-Request-ID"] = request_id
@@ -53,6 +55,7 @@ async def log_requests(request: Request, call_next):
             status=response.status_code,
             duration_ms=duration_ms,
         )
+        metrics.record(response.status_code, duration_ms)
         return response
     finally:
         request_id_var.reset(token)
@@ -62,6 +65,12 @@ async def log_requests(request: Request, call_next):
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def read_metrics() -> dict:
+    """Лічильники з моменту старту процесу: усього запитів, 5xx, коди і p95."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
