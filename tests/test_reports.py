@@ -39,3 +39,26 @@ def test_export_contains_every_item():
     rows = list(csv.reader(io.StringIO(response.text)))
     assert rows[0] == ["id", "title", "status", "created_at"]
     assert [row[1] for row in rows[1:]] == ["Продукти", "Заявка, з комою"]
+
+
+@pytest.mark.parametrize(
+    "filename", ["../outside.csv", "../../outside.csv", "/tmp/outside.csv", "sub/inner.csv", ".csv"]
+)
+def test_export_filename_cannot_leave_the_export_directory(tmp_path, filename):
+    client.post("/items", json={"title": "Продукти"})
+
+    response = client.get("/reports/export.csv", params={"filename": filename})
+
+    assert response.status_code == 422
+    written = {p for p in tmp_path.rglob("*") if p.is_file()}
+    assert written == set()
+
+
+def test_export_keeps_a_copy_under_a_plain_name(tmp_path):
+    client.post("/items", json={"title": "Продукти"})
+
+    response = client.get("/reports/export.csv", params={"filename": "december.csv"})
+
+    assert response.status_code == 200
+    with open(tmp_path / "exports" / "december.csv", encoding="utf-8", newline="") as copy:
+        assert copy.read() == response.text
