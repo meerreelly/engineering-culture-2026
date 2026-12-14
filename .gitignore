@@ -13,3 +13,6 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Логи локальних прогонів сервісу, наприклад service.log з ЛР9
+*.log
