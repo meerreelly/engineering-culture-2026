@@ -4,11 +4,15 @@
 `.env`, який у git не потрапляє. Перелік ключів дивіться в `.env.example`.
 """
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
+
+from app import __version__
+from app.logs import log_event
 
 load_dotenv()
 
@@ -43,6 +47,9 @@ class Settings:
                 "Змінна оточення APP_ENV не задана. Сервіс не стартує без неї: "
                 "задайте APP_ENV в оточенні контейнера, наприклад APP_ENV=local."
             )
+        log_event(
+            logging.INFO, "service.start", app=self.app_name, env=self.app_env, version=__version__
+        )
         yield
 
 
