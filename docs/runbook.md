@@ -26,6 +26,7 @@ grep '"request_id": "b49cbb52"' service.log           # усе про один �
 ## Як перевірити, що сервіс живий
 
 ```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000   # код виходу 0 живий, 1 хворий, 2 не відповідає
 curl -i http://127.0.0.1:8000/health      # 200 і версія
 curl -s http://127.0.0.1:8000/metrics     # лічильники з моменту старту
 ```
