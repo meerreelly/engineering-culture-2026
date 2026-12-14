@@ -1,17 +1,61 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу: ендпойнти і middleware, що пише рядок логу на кожен запит."""
 
-from fastapi import FastAPI, HTTPException
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
+from app.logs import configure_logging, level_for_status, log_event, request_id_var
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.storage import storage
 from app.summary import router as summary_router
 
-app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
+configure_logging(settings.log_level)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Один рядок JSON на кожен запит, включно з тими, що впали всередині.
+
+    `try` навколо `call_next` обов'язковий: без нього виняток з ендпойнта
+    пролітає повз цей рядок, клієнт бачить 500, а в лозі запиту немає взагалі.
+    """
+    request_id = uuid.uuid4().hex[:8]
+    token = request_id_var.set(request_id)
+    started = time.perf_counter()
+    request_line = {"method": request.method, "path": request.url.path}
+    try:
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            log_event(
+                logging.ERROR,
+                "request",
+                **request_line,
+                status=500,
+                duration_ms=duration_ms,
+                error=type(error).__name__,
+            )
+            raise
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        response.headers["X-Request-ID"] = request_id
+        log_event(
+            level_for_status(response.status_code),
+            "request",
+            **request_line,
+            status=response.status_code,
+            duration_ms=duration_ms,
+        )
+        return response
+    finally:
+        request_id_var.reset(token)
 
 
 @app.get("/health")
@@ -36,7 +80,7 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event(logging.INFO, "item.created", item_id=item.id)
     return item
 
 
