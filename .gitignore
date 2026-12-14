@@ -16,3 +16,6 @@ htmlcov/
 
 # Логи локальних прогонів сервісу, наприклад service.log з ЛР9
 *.log
+
+# Локальні копії CSV-експорту з GET /reports/export.csv
+exports/
