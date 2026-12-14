@@ -139,5 +139,13 @@ def test_delivery_threshold_uses_total_after_discounts():
     assert calculate_order_total(one_line(900), "regular", None, "national") == 855
 
 
+def test_delivery_threshold_uses_total_after_promo_code():
+    # 880 для regular: -5% = 836, WELCOME ще -5% = 794.2, це вже не більше за
+    # 800, тому доставка 60. Якби доставка рахувалась до промокоду, була б 0.
+    items = one_line(880)
+
+    assert calculate_order_total(items, "regular", "WELCOME", "national") == 854.2
+
+
 def test_total_is_rounded_to_cents():
     assert calculate_order_total(one_line(33.333), "guest", None, "local") == 33.33
