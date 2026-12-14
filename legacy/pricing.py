@@ -51,7 +51,13 @@ def _line_total(price, quantity):
 
 
 def _apply_customer_discount(total, customer_type):
-    for threshold, rate in CUSTOMER_DISCOUNT_TIERS.get(customer_type, ()):
+    try:
+        tiers = CUSTOMER_DISCOUNT_TIERS.get(customer_type, ())
+    except TypeError:
+        # Незахешований тип клієнта, наприклад список. Стара версія порівнювала
+        # його через == і знижки не давала, тому тут теж без знижки.
+        tiers = ()
+    for threshold, rate in tiers:
         if total > threshold:
             return total - total * rate
     return total
