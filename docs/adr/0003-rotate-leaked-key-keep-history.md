@@ -2,7 +2,7 @@
 
 ## Статус
 
-Прийнято, 2026-12-20, https://github.com/meerreelly/engineering-culture-2026/pull/PR_NUMBER
+Прийнято, 2026-12-20, https://github.com/meerreelly/engineering-culture-2026/pull/80
 
 ## Контекст
 
