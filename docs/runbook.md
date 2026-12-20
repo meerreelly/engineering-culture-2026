@@ -1,7 +1,42 @@
 # Runbook «Скинемось»
 
-Що робити, коли з сервісом щось не так. Повний runbook з'явиться на ЛР8, зараз
-тут те, що потрібно, щоб зрозуміти стан сервісу.
+Команди для того, хто вже в проєкті і в кого щось зламалось. Пояснення, що
+таке сервіс і як його налаштувати, лежать у README.
+
+## Як запустити
+
+З коду, у корені репозиторію (потрібен `.env` з `APP_ENV=local`):
+
+```bash
+test -f .env || { cp .env.example .env && echo "APP_ENV=local" >> .env; }
+make run > service.log 2>&1 &                         # лог у service.log
+python3 tools/healthcheck.py http://127.0.0.1:8000    # 0, коли піднявся
+```
+
+З образу поточного релізу:
+
+```bash
+docker run --rm -d --name app -p 8000:8000 -e APP_ENV=production ghcr.io/meerreelly/engineering-culture-2026:v0.1.1
+docker logs -f app                                    # лог контейнера
+```
+
+`Address already in use` означає, що на порту 8000 ще живий попередній процес:
+
+```bash
+lsof -ti tcp:8000 | xargs kill
+```
+
+## Як перевірити, що сервіс живий
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000   # код виходу 0 живий, 1 хворий, 2 не відповідає
+curl -i http://127.0.0.1:8000/health      # 200 і версія
+curl -s http://127.0.0.1:8000/metrics     # лічильники з моменту старту
+```
+
+`/metrics` віддає `requests_total`, `errors_total` (тільки 5xx), розбивку
+`status_codes` і `duration_ms_p95`. Лічильники живуть у пам'яті процесу і після
+перезапуску починаються з нуля.
 
 ## Де логи
 
@@ -23,17 +58,19 @@ grep '"request_id": "b49cbb52"' service.log           # усе про один �
 
 `request_id` клієнт бачить у заголовку відповіді `X-Request-ID`.
 
-## Як перевірити, що сервіс живий
+## Як відкотити реліз
+
+Повний порядок, з репетицією і часом, у [rollback.md](rollback.md). Відкат
+починається із запуску попереднього тегу образу замість поточного:
 
 ```bash
-python3 tools/healthcheck.py http://127.0.0.1:8000   # код виходу 0 живий, 1 хворий, 2 не відповідає
-curl -i http://127.0.0.1:8000/health      # 200 і версія
-curl -s http://127.0.0.1:8000/metrics     # лічильники з моменту старту
+docker stop app
+docker run --rm -d --name app -p 8000:8000 ghcr.io/meerreelly/engineering-culture-2026:v0.1.0
+curl -s http://127.0.0.1:8000/health                  # "version": "0.1.0"
 ```
 
-`/metrics` віддає `requests_total`, `errors_total` (тільки 5xx), розбивку
-`status_codes` і `duration_ms_p95`. Лічильники живуть у пам'яті процесу і після
-перезапуску починаються з нуля.
+Якщо зламала зміна в коді, а не реліз, відкат це `git revert` окремим PR,
+крок 2 нижче.
 
 ## Сервіс віддає 500
 
@@ -61,7 +98,7 @@ git push -u origin HEAD                               # далі PR і злит�
 ```
 
    Якщо сервіс запущений з образу, відкат на попередню версію описаний у
-   [rollback.md](rollback.md).
+   [rollback.md](rollback.md), коротко в розділі «Як відкотити реліз» вище.
 
 3. Перезапустити сервіс і переконатись, що старий процес справді зупинений:
    `Address already in use` у лозі означає, що працює попередній.
